@@ -1,0 +1,19 @@
+{
+  "cohorte": "COHORTE_INVESTIGACION_CALCULOI_2026",
+  "paralelo": "PMF-S-MA-4-8",
+  "materia": "Cálculo I",
+  "curso": "4",
+  "jornada": "Matutino",
+  "grupo_investigacion": "Experimental",
+  "title": "RETROALIMENTACIÓN ADAPTATIVA CON BUNSEKICHAT EN LA COMPRENSIÓN DE LA DERIVADA POR LÍMITES",
+  "expected_roster": 29,
+  "phase": "CERRADO",
+  "production_enabled": false,
+  "minutes": 50,
+  "attempts": 1,
+  "pre": "PRE-A",
+  "post": "POST-B",
+  "version": "RA48-v1",
+  "timezone": "America/Guayaquil",
+  "bank_sha256": "a1096b697fd4671b90c332887df692613090460b7e6ba9d1faf826eb9c47fc1e"
+}
