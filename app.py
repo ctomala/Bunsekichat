@@ -4473,6 +4473,10 @@ def session_guard():
 
     if 'user' not in st.session_state: return
 
+    session_user=st.session_state.user
+    if session_user.get("password_hash") and get_user(session_user["id"]).get("password_hash") != session_user["password_hash"]:
+        st.session_state.clear()
+        st.rerun()
     timeout = get_timeout()
 
     last = st.session_state.get('last_activity', datetime.now())
@@ -16760,6 +16764,8 @@ def login_page():
 
             )
 
+            from bunseki.security.recovery import forgot
+            forgot(st, conn)
             if st.button("Ingresar", use_container_width=True, key="login_submit"):
 
                 user = authenticate(u, p)
@@ -21557,6 +21563,8 @@ def admin_page(user):
         with st.expander("👨‍🏫 Gestión docente y asignaciones", expanded=False):
             render_admin_teacher_assignment_manager(user)
 
+        from bunseki.security.recovery import admin_panel
+        admin_panel(st,conn,user)
         render_admin_password_reset(user)
 
 
