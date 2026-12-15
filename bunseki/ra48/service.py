@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from psycopg2.extras import RealDictCursor, Json
 from bunseki import assessment_attempts as engine
-from .servidor import C, validar, banco, puntuar
+from .servidor import C, validar, banco, puntuar, private_payload, read_bank
 
 VERSION = 'RA48-v1'
 PARALLEL = 'PMF-S-MA-4-8'
@@ -16,6 +16,7 @@ def require(ok):
 @contextmanager
 def transaction(connect):
     db = connect()
+    token=private_payload.set(None)
     try:
         db.autocommit = False
         with db, db.cursor(cursor_factory=RealDictCursor) as cur:
@@ -23,6 +24,7 @@ def transaction(connect):
             cur.execute("SET LOCAL lock_timeout='5s'")
             yield cur
     finally:
+        private_payload.reset(token)
         db.close()
 
 def one(cur, sql, args=()):
@@ -40,7 +42,6 @@ def check_bank():
     validar()
 
 def access(cur, uid, teacher=False, exclusive=False):
-    check_bank()
     lock=' FOR UPDATE OF s' if exclusive else ' FOR SHARE OF s'
     role_sql = """
         JOIN teachers t ON t.user_id=u.id AND t.status='active'
@@ -53,7 +54,7 @@ def access(cur, uid, teacher=False, exclusive=False):
           AND e.course_id=s.course AND e.parallel_id=s.parallel AND e.cohort_id=s.cohort
         WHERE e.status='active' AND u.role IN ('student','estudiante')
     """
-    return one(cur,"""SELECT s.*,u.password_temporal,u.primer_ingreso FROM ra48.study s
+    study=one(cur,"""SELECT s.*,u.password_temporal,u.primer_ingreso FROM ra48.study s
         JOIN academic_periods ap ON ap.id=s.period AND ap.status='active'
         JOIN courses c ON c.id=s.course AND c.academic_period_id=ap.id AND c.status='active'
         JOIN subjects sub ON sub.id=c.subject_id AND sub.active AND sub.name='Cálculo I'
@@ -63,6 +64,10 @@ def access(cur, uid, teacher=False, exclusive=False):
     """+role_sql+""" AND h.status='active' AND h.research_group='Experimental'
         AND h.code='RA48-v1' AND p.code=%s AND s.bank=%s AND s.version=%s
     """+lock,(uid,PARALLEL,BANK,VERSION))
+
+    read_bank(cur)
+    check_bank()
+    return study
 
 def advance(cur,uid,expected):
     s=access(cur,uid,True,True)

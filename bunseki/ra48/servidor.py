@@ -2,6 +2,15 @@
 import hashlib,json
 from pathlib import Path
 import os,base64,zlib
+from contextvars import ContextVar
+private_payload=ContextVar("ra48_private_payload",default=None)
+def read_bank(cur):
+    cur.execute("SELECT payload,sha256 FROM ra48.private_bank WHERE version=%s", (C['version'],))
+    row=cur.fetchone()
+    if not row or row['sha256']!="9eb3dd749db4aec3b427021c824c798dce9d51b2f784bf6c56b49d65eaba6db2":
+        raise ValueError("Banco privado no disponible")
+    private_payload.set(row['payload'])
+    validar()
 ROOT=Path(__file__).parent
 C=json.loads((ROOT/'estudio.json').read_text(encoding='utf8'))
 def validar():
@@ -11,7 +20,7 @@ def validar():
         assert all(len(set(q['options']))==4 and q['correct_answer'] in q['options'] for q in qs)
 def banco(form):
     try:
-        raw=zlib.decompress(base64.b64decode(os.environ["RA48_BANK_B64"],validate=True))
+        raw=zlib.decompress(base64.b64decode(private_payload.get() or os.environ["RA48_BANK_B64"],validate=True))
         if hashlib.sha256(raw).hexdigest()!="9eb3dd749db4aec3b427021c824c798dce9d51b2f784bf6c56b49d65eaba6db2":
             raise ValueError()
         return json.loads(raw)[form]

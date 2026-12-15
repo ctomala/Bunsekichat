@@ -22,7 +22,7 @@ def render(st,connect,user,hash_password,verify_password):
                     (uid,s['phase']))['pending']
     except PermissionError:
         return
-    except (psycopg2.Error,RuntimeError):
+    except (psycopg2.Error,RuntimeError,ValueError):
         st.sidebar.warning('RA48 no está disponible.')
         return
     if resume:
