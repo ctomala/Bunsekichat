@@ -37,6 +37,12 @@ def render(st,connect,user,hash_password,verify_password):
     st.caption('Cálculo I · PMF-S-MA-4-8 · RA48-v1')
     try:
         if teacher:
+            if st.sidebar.toggle('Seguimiento individual · 4-8',key='ra48_active_monitor'):
+                from .monitor import load,show
+                with transaction(connect) as cur:
+                    data=load(cur,uid)
+                show(st,data)
+                st.stop()
             st.write('Fase actual',phase)
             ready=True
             if phase=='INTERVENCION':
@@ -92,12 +98,16 @@ def render(st,connect,user,hash_password,verify_password):
 
 def student_ui(st,call,uid,phase):
     st.subheader('Pretest' if phase=='PRE' else 'Postest')
-    view=call(attempt,phase)
+    marker=f'ra48_seen_{uid}_{phase}'
+    view=call(attempt,phase,'view' if st.session_state.get(marker) else 'resume')
+    if view['state']=='open':
+        st.session_state[marker]=True
     state=view['state']
     if state=='ready':
         st.write('20 preguntas · 50 minutos · un intento reanudable. Sin tutor. Puedes omitir preguntas.')
         if st.button('Iniciar evaluación',key=f'start_{uid}_{phase}'):
             call(attempt,phase,'start')
+            st.session_state[marker]=True
             st.rerun()
         return
     if state=='submitted':
@@ -111,6 +121,9 @@ def student_ui(st,call,uid,phase):
     if state=='open':
         from zoneinfo import ZoneInfo
         deadline=view['deadline'].astimezone(ZoneInfo('America/Guayaquil')).strftime('%H:%M:%S')
+        if st.button('Informar un corte de conexión',key=marker+'_report'):
+            call(attempt,phase,'report')
+            st.info('Aviso registrado para el docente. Se mantiene el plazo original.')
         mins,secs=divmod(view['seconds'],60)
         st.caption(f'Hora límite en Ecuador: {deadline} · Al actualizar quedaban {mins}:{secs:02d}. El reloj sigue si sales.')
         pos=view['position']

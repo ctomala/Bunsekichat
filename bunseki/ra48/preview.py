@@ -4,7 +4,7 @@ import psycopg2
 from .service import transaction, one, VERSION, PARALLEL, BANK
 from .servidor import read_bank, banco
 
-def status(cur,uid):
+def status(cur,uid,closed_only=True):
     cur.execute("SET TRANSACTION READ ONLY")
     row=one(cur,"""SELECT s.phase,c.status AS course_status,ap.status AS period_status,
       (SELECT count(*) FROM ra48.members m JOIN public.enrollments e ON e.id=m.enrollment
@@ -18,8 +18,8 @@ def status(cur,uid):
       JOIN public.teacher_courses tc ON tc.course_id=c.id AND tc.teacher_id=tp.teacher_id
       JOIN public.teachers t ON t.id=tc.teacher_id AND t.status='active'
       JOIN public.users u ON u.id=t.user_id AND u.active AND u.role IN ('teacher','docente')
-      WHERE u.id=%s AND s.version=%s AND s.bank=%s AND p.code=%s AND s.phase='CERRADO'""",
-      (uid,VERSION,BANK,PARALLEL))
+      WHERE u.id=%s AND s.version=%s AND s.bank=%s AND p.code=%s AND (NOT %s OR s.phase='CERRADO')""",
+      (uid,VERSION,BANK,PARALLEL,closed_only))
     read_bank(cur)
     return row,len(banco('PRE-A')),len(banco('POST-B'))
 
@@ -41,5 +41,17 @@ def preview(st,connect,user):
         if row['period_status']!='active' or row['course_status']!='active':
             st.caption('Período o curso pendiente de activación')
         if not os.environ.get('RA48_APPROVED_INFORMATION','').strip():
-            st.caption('Hoja de consentimiento pendiente de configuración')
-        st.caption('RA48-v1 · 07 · Solo lectura')
+            st.caption('Consentimiento en revisión · sin publicar')
+        st.caption('RA48-v1 · 09 · Solo lectura')
+    if st.sidebar.toggle('Seguimiento individual · 4-8',key=f"ra48_monitor_{user['id']}"):
+        if st.sidebar.button('Cerrar sesión',key='ra48_monitor_logout'):
+            st.session_state.clear()
+            st.rerun()
+        from .monitor import load,show
+        try:
+            with transaction(connect) as cur:
+                data=load(cur,int(user['id']))
+            show(st,data)
+        except (PermissionError,ValueError,KeyError,psycopg2.Error,RuntimeError):
+            st.error('No se pudo validar el seguimiento. Actualiza la sesión.')
+        st.stop()

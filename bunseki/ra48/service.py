@@ -99,7 +99,7 @@ def decision(cur,uid,accepted,text):
 def attempt(cur,uid,phase,action='view',code=None,choice=None,confirm=False,revision=None,position=None):
     s=student(cur,uid)
     require(phase in ('PRE','POST') and s['phase']==phase)
-    require(action in ('view','start','save','submit','move'))
+    require(action in ('view','start','save','submit','move','resume','report'))
     if phase=='POST':
         one(cur,"SELECT 1 FROM ra48.results WHERE uid=%s AND moment='PRE' AND scores IS NOT NULL",(uid,))
     key=VERSION+':'+phase
@@ -112,7 +112,7 @@ def attempt(cur,uid,phase,action='view',code=None,choice=None,confirm=False,revi
         AND a.version_code=%s AND a.assessment_kind='research' FOR UPDATE OF a,r""",(uid,phase,key,VERSION))
     a=cur.fetchone()
     if not a:
-        if action=='view':return {'state':'ready'}
+        if action in ('view','resume'):return {'state':'ready'}
         require(action=='start')
         row=engine.get_or_create_attempt(db,**params,assessment_kind='research',source_key=key,
             version_code=VERSION,metadata={'form':form,'bank':BANK})
@@ -122,7 +122,7 @@ def attempt(cur,uid,phase,action='view',code=None,choice=None,confirm=False,revi
         cur.execute('INSERT INTO ra48.results(attempt,uid,moment) VALUES (%s,%s,%s)',(a['id'],uid,phase))
     require(a['metadata_json']=={'form':form,'bank':BANK})
     if a['status']!='in_progress':
-        require(action=='view')
+        require(action in ('view','resume'))
         return {'state':a['status']}
     params['attempt_id']=a['id']
     now=one(cur,'SELECT clock_timestamp() AS t')['t']
@@ -134,6 +134,10 @@ def attempt(cur,uid,phase,action='view',code=None,choice=None,confirm=False,revi
     pos=a['current_position']
     if expired and action!='submit':
         return {'state':'timeout','revision':rev}
+    if action=='resume':
+        engine.resume_attempt(db,attempt_id=a['id'],user_id=uid)
+    if action=='report':
+        audit(cur,uid,'connection_report',phase)
     if action in ('move','save','submit'):
         require(revision==rev)
         if action!='submit':
