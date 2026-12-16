@@ -3597,7 +3597,12 @@ def authenticate(username, password):
 
     with DB_LOCK:
 
-        execute("UPDATE users SET last_login=%s WHERE id=%s", (now(), u['id']))
+        saved = execute("""UPDATE users SET last_login=to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS')
+            WHERE id=%s AND active AND password_hash=%s RETURNING last_login""",
+            (u['id'], u['password_hash']), returning=True)
+        if not saved:
+            return None
+        u['last_login'] = saved['last_login']
 
     return u
 
@@ -16748,7 +16753,7 @@ def login_page():
 
                 key="lu",
 
-                placeholder="tu usuario o correo",
+                placeholder="Usuario registrado. En 4-8 usa tu cédula",
 
             )
 

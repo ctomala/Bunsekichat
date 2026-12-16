@@ -96,6 +96,20 @@ def render(st,connect,user,hash_password,verify_password):
             from .service import consent_information
             info=consent_information()
             if phase=='CERRADO':
+                from .service import audit
+                from datetime import datetime
+                from zoneinfo import ZoneInfo
+                marker=f'ra48_ready_{uid}'
+                today=datetime.now(ZoneInfo('America/Guayaquil')).date()
+                if st.session_state.get(marker)!=today:
+                    try:
+                        with transaction(connect) as cur:
+                            fresh=access(cur,uid,preparation=True)
+                            require(fresh['phase']=='CERRADO' and not fresh['primer_ingreso'] and not fresh['password_temporal'])
+                            audit(cur,uid,'module_ready',fresh['version'])
+                        st.session_state[marker]=today
+                    except psycopg2.Error:
+                        st.warning('No se confirmó el registro de acceso. Pulsa Actualizar fase.')
                 st.success('Acceso verificado. No se ha iniciado ningún intento. Cuando el docente avise, pulsa Actualizar fase.')
                 st.button('Actualizar fase',key='ra48_refresh_phase')
                 st.stop()

@@ -9,6 +9,10 @@ def load(cur,uid):
       FROM ra48.study s JOIN academic_periods ap ON ap.id=s.period WHERE s.version=%s""",(VERSION,))
     period=cur.fetchone()
     cur.execute("""SELECT m.uid,trim(concat_ws(' ',f.last_names,f.first_names)) AS student,
+        CASE WHEN u.last_login ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+          THEN (u.last_login::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'America/Guayaquil' END AS login_at,
+        (SELECT max(stamp) AT TIME ZONE 'America/Guayaquil' FROM ra48.events ev
+          WHERE ev.actor=m.uid AND ev.event='module_ready' AND ev.detail=s.version) AS verified_at,
         (u.password_temporal OR u.primer_ingreso) AS pending, k.moment,
         EXISTS(SELECT 1 FROM ra48.events ev WHERE ev.actor=m.uid AND ev.event='connection_report' AND ev.detail=k.moment) AS reported,
         a.status,a.current_position,a.resume_count,a.expires_at<=now() AS timed_out,
@@ -54,6 +58,28 @@ def show(st,data):
     tab,setup,consent=st.tabs(['Estudiantes','Activación','Consentimiento'])
     with tab:
         st.button('Actualizar datos',key='ra48_refresh')
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        today=datetime.now(ZoneInfo('America/Guayaquil')).date()
+        group=[r for r in rows if r['moment']=='PRE']
+        def stamp(v):
+            return v.strftime('%d/%m/%Y %H:%M') if v else 'Sin registro'
+        def seen(r,key):
+            return bool(r[key] and r[key].date()==today)
+        st.write(f"Ingresos de hoy · {sum(seen(r,'login_at') for r in group)} de {len(group)}")
+        st.caption('Hora de Ecuador. Una sesión que continúa abierta no genera otro ingreso. El acceso al módulo se registra desde esta actualización al ver Acceso verificado con las pruebas cerradas.')
+        filters={
+            'Todo el grupo':lambda r:True,
+            'Sin ingreso hoy':lambda r:not seen(r,'login_at'),
+            'Sin ingreso registrado':lambda r:not r['login_at'],
+            'Cambio de clave pendiente':lambda r:r['pending'],
+            'Sin verificación del módulo hoy':lambda r:not seen(r,'verified_at')}
+        mode=st.selectbox('Mostrar accesos',list(filters),key='ra48_filter_access')
+        filtered=[r for r in group if filters[mode](r)]
+        if filtered:
+            st.dataframe([{'Estudiante':r['student'],'Último ingreso':stamp(r['login_at']),'Cambio de clave':'Pendiente' if r['pending'] else 'Listo','Acceso verificado':stamp(r['verified_at'])} for r in filtered],hide_index=True)
+        else:
+            st.success('Ningún estudiante con este filtro.')
         people={r['uid']:r['student'] or 'Sin nombre' for r in rows}
         labels={u:f"{i:02d} · {v}" for i,(u,v) in enumerate(people.items(),1)}
         who=st.selectbox('Estudiante',list(labels),format_func=labels.get,key='ra48_person',index=None,placeholder='Selecciona para ver el detalle')
@@ -71,7 +97,10 @@ def show(st,data):
         st.caption('Hora de Ecuador. Guardados cuenta preguntas con registro, incluidas omisiones. Una reanudación indica que se recuperó un intento en otra sesión. No demuestra un corte de red. Los cortes se muestran solo si el estudiante los reporta. Los guiones indican que todavía no hay datos.')
     with setup:
         st.subheader('Revisión previa a la activación')
-        st.write(f"Vigencia · {period['start_date']:%d/%m/%Y} al {period['end_date']:%d/%m/%Y}")
+        if not period['start_date'] or not period['end_date']:
+            st.warning('Período sin fechas completas.')
+        else:
+            st.write(f"Vigencia · {period['start_date']:%d/%m/%Y} al {period['end_date']:%d/%m/%Y}")
         for label,key in [('Período','period_status'),('Curso','course_status')]:
             st.write(label+' · '+{'draft':'Borrador','active':'Activo','closed':'Cerrado'}.get(info[key],'Revisar'))
         st.warning(f"El período abarca {period['shared']} cursos. Coordina su activación con administración académica.")
