@@ -1,53 +1,5 @@
-Información para decidir si participas
+RA48-v1 · Participación voluntaria
 
-Retroalimentación adaptativa con BunsekiChat en la comprensión de la derivada por límites
+Estudiamos cómo la retroalimentación de BunsekiChat influye en la comprensión de la derivada por límites. Si marcas la casilla, autorizas al equipo investigador a analizar con un código tus respuestas, puntajes, tiempos, pistas, errores y reconexiones. Los resultados se comunicarán en conjunto. Existe un riesgo de identificación en grupos pequeños.
 
-Cálculo I · Paralelo PMF-S-MA-4-8 · Matutino · Período 2026-2027 CII
-
-¿Qué queremos averiguar?
-
-[Docente responsable], docente del curso, propone estudiar cómo cambia la comprensión de la derivada por límites después de practicar con orientación docente y pistas de BunsekiChat. Compararemos los resultados antes y después. Si usamos datos simulados como referencia, los identificaremos por separado.
-
-¿Qué harás en clase?
-
-Resolverás una prueba inicial de 20 preguntas de opción múltiple. En dos sesiones de práctica, BunsekiChat ajustará las pistas según tus respuestas y el docente podrá ayudarte. Al final resolverás otra prueba de 20 preguntas. Cada prueba dura hasta 50 minutos, sin pistas. Las prácticas durarán [minutos por sesión por confirmar].
-
-Si se corta la conexión, vuelve a ingresar. El sistema recupera el último guardado confirmado y el reloj sigue corriendo. Avisa al docente si falta una respuesta o necesitas ayuda.
-
-¿Puedo elegir sin que cambie mi nota?
-
-Sí. Decides si el equipo puede usar tus datos académicos para esta investigación. Puedes rechazar la invitación, dejarla sin responder o cambiar de opinión. Tendrás las mismas actividades, apoyo y criterios de evaluación. No tendrás que justificar tu decisión.
-
-¿Qué riesgos y beneficios hay?
-
-Podrías sentir cansancio, frustración o presión por la relación con tu docente. También existe riesgo de que alguien reconozca tus resultados en un grupo pequeño. Puedes plantear dudas en privado al contacto independiente de la página siguiente. Las pistas pueden ayudarte a practicar, pero no se garantiza una mejora individual.
-
-Consentimiento informado
-
-¿Qué información se utilizará?
-
-Con tu permiso, se analizarán respuestas, aciertos, omisiones, tiempos, intentos, tipos de error, pistas recibidas y apoyo docente durante estas actividades. El análisis excluirá nombres, cédula, correo, ubicación y contraseñas. Tu cuenta permite vincular las dos pruebas. Se registrarán tu decisión, su fecha y la versión de esta hoja.
-
-BunsekiChat utiliza Streamlit y Supabase. El docente puede consultar tu progreso académico. Para investigar, el equipo autorizado usará códigos y guardará por separado la relación con las identidades. Los informes presentarán resultados agrupados y evitarán detalles que permitan reconocerte.
-
-Responsable de los datos [institución y contacto]. Acceso autorizado [funciones]. Alojamiento y transferencias [países y garantías]. Conservación [plazo y fecha de inicio]. Al finalizar [procedimiento de eliminación o anonimización].
-
-¿Cómo puedo cambiar mi decisión?
-
-Puedes elegir «No participar o retirar autorización» en BunsekiChat o escribir al contacto independiente. La última decisión determinará si tus datos se incluyen en nuevos análisis. El retiro no borra el registro académico. Una vez que los resultados se hayan agrupado de forma irreversible, puede ser imposible separar tu aportación.
-
-Consultas y solicitudes
-
-Docente investigador · [Docente responsable] · [correo institucional]
-Consultas independientes, retiro y derechos sobre tus datos · [unidad y correo]
-Revisión institucional · [instancia, referencia y fecha, si corresponde]
-
-Mi decisión voluntaria
-
-He leído esta información, he podido hacer preguntas y puedo conservar una copia. Elijo una sola opción. Si no marco ninguna, no autorizo el uso para investigación.
-
-☐  Autorizo el uso de mis datos para este estudio en las condiciones descritas.
-
-☐  No autorizo el uso de mis datos o retiro mi autorización anterior.
-
-Fecha y versión de la hoja ____________________     Código _______________
+Las pruebas y los intentos académicos se conservan en la base de datos sin fecha automática de eliminación. Puedes rendir sin marcar la casilla. Tu decisión no afecta tu nota. Si la desmarcas, tus datos se excluirán de nuevos análisis sin borrar tu historial académico. Para consultas o retiro posterior, contacta al docente del curso por el canal institucional.

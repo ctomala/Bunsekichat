@@ -77,5 +77,5 @@ def show(st,data):
         st.warning(f"El período abarca {period['shared']} cursos. Coordina su activación con administración académica.")
         st.write('Revisar la matrícula pendiente por el canal institucional, comprobar los accesos y confirmar el calendario. La apertura de cada prueba requiere una decisión separada.')
     with consent:
-        st.warning('Borrador para revisión docente. No se muestra a estudiantes ni registra decisiones.')
+        st.info('La casilla es voluntaria. Las decisiones individuales son privadas.')
         st.write((Path(__file__).parent/'consent_review.txt').read_text(encoding='utf8'))

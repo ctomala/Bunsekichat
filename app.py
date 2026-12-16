@@ -23652,13 +23652,9 @@ if __name__ == "__main__":
     else:
 
         u = st.session_state.user
-        RA48_CLOSED_RELEASE = True
-        if RA48_CLOSED_RELEASE and u.get("role") in ("teacher", "docente"):
-            from bunseki.ra48.preview import preview as ra48_preview
-            ra48_preview(st, conn, u)
-        if not RA48_CLOSED_RELEASE and os.getenv("BUNSEKI_RA48_ENABLED") == "1":
-            from bunseki.ra48.ui import render as render_ra48
-            render_ra48(st, conn, u, hash_password, verify_password)
+        if u.get("role") in ("teacher", "docente", "student", "estudiante"):
+            from bunseki.ra48.ui import route as route_ra48
+            route_ra48(st, conn, u, hash_password, verify_password)
 
         st.sidebar.checkbox(
             "Permitir ubicación durante esta sesión",

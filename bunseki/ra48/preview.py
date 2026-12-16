@@ -40,9 +40,10 @@ def preview(st,connect,user):
         st.write(f"Banco validado · {pre} preguntas de pretest y {post} de postest")
         if row['period_status']!='active' or row['course_status']!='active':
             st.caption('Período o curso pendiente de activación')
-        if not os.environ.get('RA48_APPROVED_INFORMATION','').strip():
-            st.caption('Consentimiento en revisión · sin publicar')
-        st.caption('RA48-v1 · 09 · Solo lectura')
+        st.caption('Participación voluntaria al iniciar la fase PRE')
+        st.caption('RA48-v1 · 10 · Preparación')
+    if row['period_status']=='active' and row['course_status']=='active':
+        return
     if st.sidebar.toggle('Seguimiento individual · 4-8',key=f"ra48_monitor_{user['id']}"):
         if st.sidebar.button('Cerrar sesión',key='ra48_monitor_logout'):
             st.session_state.clear()
@@ -55,3 +56,4 @@ def preview(st,connect,user):
         except (PermissionError,ValueError,KeyError,psycopg2.Error,RuntimeError):
             st.error('No se pudo validar el seguimiento. Actualiza la sesión.')
         st.stop()
+    return 'draft'

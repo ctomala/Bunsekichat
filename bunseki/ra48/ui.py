@@ -5,6 +5,15 @@ import psycopg2
 from .service import transaction, access, advance, attempt, decision, one, PHASES, require
 from bunseki.assessment_attempts import AttemptError
 
+def route(st,connect,user,hash_password,verify_password):
+    if user.get('role') in ('teacher','docente'):
+        if user.get('password_temporal') or user.get('primer_ingreso'):
+            return
+        from .preview import preview
+        if preview(st,connect,user)=='draft':
+            return
+    render(st,connect,user,hash_password,verify_password)
+
 def render(st,connect,user,hash_password,verify_password):
     uid=int(user['id'])
     teacher=user.get('role') in ('teacher','docente')
@@ -13,7 +22,7 @@ def render(st,connect,user,hash_password,verify_password):
             return fn(cur,uid,*args,**kw)
     try:
         with transaction(connect) as cur:
-            s=access(cur,uid,teacher)
+            s=access(cur,uid,teacher,preparation=not teacher)
             resume=False
             if not teacher and s['phase'] in ('PRE','POST'):
                 resume=one(cur,'''SELECT EXISTS(SELECT FROM ra48.results r
@@ -25,6 +34,10 @@ def render(st,connect,user,hash_password,verify_password):
     except (psycopg2.Error,RuntimeError,ValueError):
         st.sidebar.warning('RA48 no está disponible.')
         return
+    if not teacher and s['phase']=='CERRADO':
+        st.sidebar.info('Cálculo I · 4-8 · Matrícula verificada. Pretest y postest cerrados.')
+        if s['password_temporal'] or s['primer_ingreso']:
+            st.sidebar.caption('Entra en Derivada por límites · 4-8 para actualizar tu contraseña.')
     if resume:
         st.sidebar.info('Evaluación pendiente · Se recuperó tu intento.')
     elif not st.sidebar.toggle('Derivada por límites · 4-8',key=f'ra48_{uid}'):
@@ -44,7 +57,13 @@ def render(st,connect,user,hash_password,verify_password):
                 show(st,data)
                 st.stop()
             st.write('Fase actual',phase)
+            from .service import consent_information
             ready=True
+            if phase=='CERRADO' and not consent_information():
+                ready=False
+                st.warning('Apertura bloqueada. Falta el aviso de participación.')
+            if phase=='CERRADO' and ready:
+                st.info('Pasar a PRE habilita el pretest para el grupo. El postest permanecerá cerrado.')
             if phase=='INTERVENCION':
                 from .practice_ui import teacher_panel
                 ready=teacher_panel(st,call)
@@ -66,7 +85,7 @@ def render(st,connect,user,hash_password,verify_password):
                     st.warning('Usa al menos 8 caracteres con letras, números y un símbolo. Repite la misma contraseña.')
                 else:
                     with transaction(connect) as cur:
-                        access(cur,uid)
+                        access(cur,uid,preparation=True)
                         old=one(cur,'SELECT password_hash FROM users WHERE id=%s AND (password_temporal OR primer_ingreso) FOR UPDATE',(uid,))
                         require(not verify_password(new,old['password_hash']))
                         cur.execute('UPDATE users SET password_hash=%s,password_temporal=false,primer_ingreso=false WHERE id=%s',
@@ -74,17 +93,30 @@ def render(st,connect,user,hash_password,verify_password):
                     st.session_state.clear()
                     st.rerun()
         else:
-            info=os.environ.get('RA48_APPROVED_INFORMATION','').strip()
-            with st.expander('Participación voluntaria en la investigación'):
-                st.write('Tu decisión no afecta al acceso académico ni a la nota. Sin autorización se excluyen tus resultados del análisis.')
-                if info:
-                    st.text(info)
-                    if st.button('Autorizo el uso de mis resultados para RA48'):
-                        call(decision,True,info)
-                        st.success('Autorización registrada.')
-                if st.button('No participar o retirar autorización'):
-                    call(decision,False,info or 'RA48-v1 · Exclusión')
-                    st.success('Tus resultados quedan fuera del análisis.')
+            from .service import consent_information
+            info=consent_information()
+            if phase=='CERRADO':
+                st.success('Acceso verificado. No se ha iniciado ningún intento. Cuando el docente avise, pulsa Actualizar fase.')
+                st.button('Actualizar fase',key='ra48_refresh_phase')
+                st.stop()
+            from .service import current_consent
+            accepted=call(current_consent)
+            key=f'ra48_consent_{uid}'
+            def record_choice():
+                try:
+                    call(decision,st.session_state[key],info)
+                except (PermissionError,psycopg2.Error,RuntimeError,ValueError):
+                    st.error('No se confirmó el cambio. Verifica el estado y vuelve a intentarlo.')
+            st.write(info)
+            st.session_state[key]=accepted
+            st.checkbox('Autorizo el uso de mis datos para esta investigación',key=key,on_change=record_choice)
+            st.caption('Autorización registrada' if accepted else 'Sin autorización para investigación')
+            if phase=='POST':
+                with transaction(connect) as cur:
+                    eligible=one(cur,"SELECT EXISTS(SELECT FROM ra48.results WHERE uid=%s AND moment='PRE' AND scores IS NOT NULL) AS ok",(uid,))['ok']
+                if not eligible:
+                    st.info('Se requiere una entrega válida del pretest. Consulta al docente.')
+                    st.stop()
             if phase in ('PRE','POST'):
                 student_ui(st,call,uid,phase)
             elif phase=='INTERVENCION':

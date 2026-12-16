@@ -41,7 +41,7 @@ def check_bank():
             (VERSION,BANK,'PRE-A','POST-B',50,1))
     validar()
 
-def access(cur, uid, teacher=False, exclusive=False):
+def access(cur, uid, teacher=False, exclusive=False, preparation=False):
     lock=' FOR UPDATE OF s' if exclusive else ' FOR SHARE OF s'
     role_sql = """
         JOIN teachers t ON t.user_id=u.id AND t.status='active'
@@ -55,23 +55,35 @@ def access(cur, uid, teacher=False, exclusive=False):
         WHERE e.status='active' AND u.role IN ('student','estudiante')
     """
     study=one(cur,"""SELECT s.*,u.password_temporal,u.primer_ingreso FROM ra48.study s
-        JOIN academic_periods ap ON ap.id=s.period AND ap.status='active'
-        JOIN courses c ON c.id=s.course AND c.academic_period_id=ap.id AND c.status='active'
+        JOIN academic_periods ap ON ap.id=s.period AND (ap.status='active' OR (%s AND s.phase='CERRADO' AND ap.status='draft'))
+        JOIN courses c ON c.id=s.course AND c.academic_period_id=ap.id AND (c.status='active' OR (%s AND s.phase='CERRADO' AND c.status='draft'))
         JOIN subjects sub ON sub.id=c.subject_id AND sub.active AND sub.name='Cálculo I'
         JOIN parallels p ON p.id=s.parallel AND p.course_id=c.id AND p.active
         JOIN cohorts h ON h.id=s.cohort AND h.parallel_id=p.id AND h.course_id=c.id
         JOIN users u ON u.id=%s AND u.active
     """+role_sql+""" AND h.status='active' AND h.research_group='Experimental'
         AND h.code='RA48-v1' AND p.code=%s AND s.bank=%s AND s.version=%s
-    """+lock,(uid,PARALLEL,BANK,VERSION))
+    """+lock,(preparation,preparation,uid,PARALLEL,BANK,VERSION))
 
     read_bank(cur)
     check_bank()
     return study
 
+def consent_information():
+    from pathlib import Path
+    return Path(__file__).with_name('consent_review.txt').read_text(encoding='utf8').strip()
+
+def current_consent(cur,uid):
+    student(cur,uid)
+    cur.execute('SELECT accepted FROM ra48.decisions WHERE uid=%s ORDER BY id DESC LIMIT 1',(uid,))
+    row=cur.fetchone()
+    return bool(row and row['accepted'])
+
 def advance(cur,uid,expected):
     s=access(cur,uid,True,True)
     require(expected==s['phase'] and expected!='FIN')
+    if expected=='CERRADO':
+        require(bool(consent_information()))
     if expected=='INTERVENCION':
         from .practice import current, pending
         row=current(cur)
