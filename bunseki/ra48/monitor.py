@@ -52,7 +52,7 @@ def show(st,data):
     st.caption('Cálculo I  /  '+period['code']+'  /  RA48-v1 · Solo lectura')
     st.info('Pretest y postest cerrados. Este panel no permite iniciar evaluaciones.' if info['phase']=='CERRADO' else 'Fase actual · '+info['phase'])
     a,b,c=st.columns(3)
-    a.metric('Matrículas verificadas',str(info['total'])+' de 29')
+    a.metric('Matrículas verificadas',str(info['total']))
     b.metric('Primer ingreso o clave temporal',sum(bool(r['pending']) for r in rows if r['moment']=='PRE'))
     c.metric('Entregas',sum(r['status']=='submitted' for r in rows))
     tab,setup,consent=st.tabs(['Estudiantes','Activación','Consentimiento'])

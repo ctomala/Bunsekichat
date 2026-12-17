@@ -24,11 +24,14 @@ def render(st,connect,user,hash_password,verify_password):
         with transaction(connect) as cur:
             s=access(cur,uid,teacher,preparation=not teacher)
             resume=False
+            submitted=False
             if not teacher and s['phase'] in ('PRE','POST'):
-                resume=one(cur,'''SELECT EXISTS(SELECT FROM ra48.results r
+                progress=one(cur,'''SELECT max(a.status::text) AS state FROM ra48.results r
                     JOIN assessment_attempts a ON a.id=r.attempt AND a.user_id=r.uid
-                    WHERE r.uid=%s AND r.moment=%s AND a.status='in_progress') pending''',
-                    (uid,s['phase']))['pending']
+                    WHERE r.uid=%s AND r.moment=%s''',
+                    (uid,s['phase']))['state']
+                resume=progress=='in_progress'
+                submitted=progress=='submitted'
     except PermissionError:
         return
     except (psycopg2.Error,RuntimeError,ValueError):
@@ -38,7 +41,12 @@ def render(st,connect,user,hash_password,verify_password):
         st.sidebar.info('Cálculo I · 4-8 · Matrícula verificada. Pretest y postest cerrados.')
         if s['password_temporal'] or s['primer_ingreso']:
             st.sidebar.caption('Entra en Derivada por límites · 4-8 para actualizar tu contraseña.')
-    if resume:
+    direct=not teacher and s['phase']=='PRE'
+    if direct:
+        st.sidebar.info('Cálculo I · 4-8 · Pretest de derivada por límites')
+        if submitted and st.sidebar.toggle('Volver al panel general',key=f'ra48_return_{uid}'):
+            return
+    elif resume:
         st.sidebar.info('Evaluación pendiente · Se recuperó tu intento.')
     elif not st.sidebar.toggle('Derivada por límites · 4-8',key=f'ra48_{uid}'):
         return
@@ -47,6 +55,11 @@ def render(st,connect,user,hash_password,verify_password):
         st.rerun()
     st.title('Derivada por límites')
     phase=s['phase']
+    if direct and not submitted:
+        if resume:
+            st.info('Recuperamos tu intento. Se mantiene la hora límite original.')
+        else:
+            st.info('Pretest del paralelo 4-8. El tiempo comienza cuando pulses Iniciar evaluación. No necesitas entrar a Evaluación general.')
     st.caption('Cálculo I · PMF-S-MA-4-8 · RA48-v1')
     try:
         if teacher:

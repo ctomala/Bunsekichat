@@ -36,7 +36,7 @@ def preview(st,connect,user):
         return
     with st.sidebar.expander('Cálculo I · 4-8 · Preparación'):
         st.write('Pretest y postest cerrados')
-        st.write(f"Matrícula verificada · {row['total']} de 29")
+        st.write(f"Matrículas activas · {row['total']}")
         st.write(f"Banco validado · {pre} preguntas de pretest y {post} de postest")
         if row['period_status']!='active' or row['course_status']!='active':
             st.caption('Período o curso pendiente de activación')
